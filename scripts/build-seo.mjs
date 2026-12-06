@@ -114,9 +114,12 @@ ${d.source_name ? `<p><small>Shared from a public post by ${esc(d.source_name)}.
 ];
 
 const template = fs.readFileSync(path.join(ROOT, "scripts/template.html"), "utf8");
+// A version on every local script and stylesheet, so browsers fetch the new files after each deploy.
+const VERSION = (process.env.GITHUB_SHA || Date.now().toString(36)).slice(0, 8);
+const versioned = (html) => html.replace(/(src|href)="((?:js|css)\/[^"?]+)"/g, `$1="$2?v=${VERSION}"`);
 function render(p, { robots = "index, follow, max-image-preview:large" } = {}) {
   const url = abs(p.path);
-  return template
+  return versioned(template)
     .replaceAll("{{BASE}}", esc(BASE))
     .replaceAll("{{TITLE}}", esc(p.title))
     .replaceAll("{{DESC}}", esc(p.desc))
@@ -134,6 +137,7 @@ function render(p, { robots = "index, follow, max-image-preview:large" } = {}) {
 fs.rmSync(OUT, { recursive: true, force: true });
 const COPY = ["admin.html", "assets", "css", "js", ".nojekyll", "CNAME", "google219abc21c18bc1ba.html"];
 for (const c of COPY) { const src = path.join(ROOT, c); if (fs.existsSync(src)) fs.cpSync(src, path.join(OUT, c), { recursive: true }); }
+fs.writeFileSync(path.join(OUT, "admin.html"), versioned(fs.readFileSync(path.join(ROOT, "admin.html"), "utf8")));
 
 for (const p of pages) {
   const dir = path.join(OUT, p.path);
