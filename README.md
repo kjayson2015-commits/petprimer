@@ -33,9 +33,9 @@ Existing Pet Primer editors (profiles marked `is_admin`) are admins already. To 
 
 After that, add more staff from the admin's **Team** page.
 
-## 3. Before launch: put in real payment details
+## 3. Payment details
 
-Admin → **Site Settings** → payment methods: replace the placeholder Venmo, PayPal and Cash App handles with your real ones. Until then the Support page shows placeholders and nobody can pay.
+Admin → **Site Settings** → payment methods: PayPal (petprimer.care@gmail.com) is set. Add more methods there any time.
 
 ## Day to day
 

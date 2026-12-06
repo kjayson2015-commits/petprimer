@@ -28,9 +28,7 @@
     privatePoints: ["Every pet credits and links to its rescue or owner", "Free for fosters, adopters and rescues", "We mark pets safe as soon as we hear", "Rescues and owners can ask us to edit or remove a post"],
     donationDisclaimer: "Pet Primer is a private, independent project. Contributions are not tax-deductible. They keep the site running, boost urgent pets' posts and help new fosters with supplies.",
     payments: [
-      { label: "Venmo", handle: "@your-venmo-handle", note: "Add the pet's name in the memo if it's for a boost" },
-      { label: "PayPal", handle: "paypal.me/your-link", note: "Choose 'Friends & Family'" },
-      { label: "Cash App", handle: "$your-cashtag", note: "Add the pet's name in the note if it's for a boost" },
+      { label: "PayPal", handle: "petprimer.care@gmail.com", note: "Send to this email in PayPal. For a boost, add the pet's name in the note." },
     ],
     wishlists: [],
     needs: [
