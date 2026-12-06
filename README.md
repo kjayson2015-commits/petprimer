@@ -1,102 +1,69 @@
-# Pet Primer
+# Pet Primer — petprimer.online
 
-Dog and cat care, graded by the evidence — **https://petprimer.online**
+Dogs and cats who need a foster or a new home, in one place. Rescues, shelters and owners list pets for free; people who can help send an offer, and we pass it to whoever is caring for the pet. Money comes from **contributions** and **boosts** (a rescue or owner pays $5, $9 or $15 to put a pet at the top for 7, 14 or 30 days).
 
-- **Website:** static pages hosted free on GitHub Pages, rebuilt automatically.
-- **Storage:** Supabase (free tier) holds member accounts, community posts, replies, photos, reports, the membership waitlist, and the notes you write in the editor.
-- **Editor:** `petprimer.online/editor/` — only accounts marked as editor can open it.
-
----
-
-## Setup checklist
-
-Do these once, in order. Each takes a few minutes.
-
-### 1. Point petprimer.online to GitHub (Namecheap)
-
-1. Sign in to Namecheap → **Domain List** → **Manage** next to petprimer.online → **Advanced DNS**.
-2. Delete the existing parking records (usually a `CNAME www → parkingpage.namecheap.com` and a `URL Redirect @`).
-3. Add these records (**Add new record**). Leave TTL on Automatic.
-
-| Type | Host | Value |
-|---|---|---|
-| A Record | @ | 185.199.108.153 |
-| A Record | @ | 185.199.109.153 |
-| A Record | @ | 185.199.110.153 |
-| A Record | @ | 185.199.111.153 |
-| AAAA Record | @ | 2606:50c0:8000::153 |
-| AAAA Record | @ | 2606:50c0:8001::153 |
-| AAAA Record | @ | 2606:50c0:8002::153 |
-| AAAA Record | @ | 2606:50c0:8003::153 |
-| CNAME Record | www | kjayson2015-commits.github.io. |
-
-4. Save. DNS can take from a few minutes up to 24 hours.
-5. On GitHub: this repo → **Settings → Pages**. Check that **Source** is “GitHub Actions” and **Custom domain** is `petprimer.online`. Once the DNS check passes, tick **Enforce HTTPS**.
-6. Recommended — protect the domain: your GitHub profile picture → **Settings → Pages → Add a domain** → `petprimer.online`. GitHub shows a TXT record; add it in Namecheap Advanced DNS, then click **Verify**.
-
-### 2. Create the database (Supabase)
-
-1. Create a free account at supabase.com → **New project**. Name: `petprimer`. Pick a strong database password and save it. Region: closest to most readers (for a US audience, an East US region).
-2. When the project is ready: **SQL Editor → New query**, paste everything from [`supabase/schema.sql`](supabase/schema.sql), click **Run**. This creates all tables, security rules, the photo storage bucket, and loads the grass FAQ.
-3. **Authentication → URL Configuration:**
-   - Site URL: `https://petprimer.online`
-   - Redirect URLs: add `https://petprimer.online/**`
-4. **Authentication → Sign In / Providers → Email:** keep Email enabled (sign-in links, no passwords).
-5. **Project Settings → API:** copy the **Project URL** and the **anon public** key.
-
-### 3. Connect the website to the database
-
-1. This repo → **Settings → Secrets and variables → Actions → Variables tab → New repository variable**:
-   - `SUPABASE_URL` = the Project URL
-   - `SUPABASE_ANON_KEY` = the anon public key
-   (These are meant to be public. The security rules in the database decide who can read or write.)
-2. **Actions → Deploy site → Run workflow.** About a minute later the community board, sign-in and editor work.
-
-### 4. Make yourself the editor
-
-1. On petprimer.online click **Sign in**, enter your email, and open the link Supabase emails you.
-2. In Supabase **SQL Editor**, run (with your email):
-
-```sql
-update public.profiles set is_admin = true, display_name = 'Gilbert Jones'
-where id = (select id from auth.users where email = 'YOUR-EMAIL@example.com');
-```
-
-3. Reload the site: an **Editor** button appears next to your name.
+- **Website:** home, Pets Needing Help (dogs and cats, filters, city/state search), a page per pet, How It Works, I Can Help, List a Pet, Support (boosts and contributions), About & Contact.
+- **Admin:** `petprimer.online/admin.html` — pets (photos, boost on/off, hide/show, review new listings), offers to help, messages, happy tails, site settings, team.
+- **Database & logins:** Supabase (the existing Pet Primer project).
+- **Hosting:** GitHub Pages via GitHub Actions. `.github/workflows/deploy.yml` runs `scripts/build-seo.mjs` on every push and every hour, so new pets get their own search-friendly page and sitemap entry.
 
 ---
 
-### 5. Turn on Adopt (once)
+## 1. Switch the database over (once)
 
-The Adopt pages (`/adopt/` and `/adopt/list/`) need their own tables. In Supabase **SQL Editor → New query**, paste everything from [`supabase/006_adoption.sql`](supabase/006_adoption.sql) and click **Run**. Until then the pages show “Adoption listings open very soon.”
+In Supabase → **SQL Editor → New query**, paste everything from [`supabase/008_merge_adoption.sql`](supabase/008_merge_adoption.sql) and click **Run**. It:
 
----
+- creates the new tables (pets, private lister contacts, offers to help, messages, happy tails, settings, team),
+- copies every pet already listed on Pet Primer (with photos and private contacts), and adds the 10 starter dogs,
+- locks photo uploads to admins.
+
+Until it's run, the website shows the starter dogs. It's safe to run more than once. The old Pet Primer tables are left alone.
+
+## 2. Make yourself an admin
+
+Existing Pet Primer editors (profiles marked `is_admin`) are admins already. To add someone else:
+
+1. Open `petprimer.online/admin.html`, type the email and click **Email me a sign-in link** (works for anyone who has signed in to Pet Primer before; otherwise create them in Supabase → **Authentication → Users**).
+2. In **SQL Editor**, run once with that email:
+
+   ```sql
+   insert into public.admins (user_id, email, role)
+   select id, email, 'owner' from auth.users where email = 'you@example.com';
+   ```
+
+After that, add more staff from the admin's **Team** page.
+
+## 3. Before launch: put in real payment details
+
+Admin → **Site Settings** → payment methods: replace the placeholder Venmo, PayPal and Cash App handles with your real ones. Until then the Support page shows placeholders and nobody can pay.
 
 ## Day to day
 
-- **Write or change a note:** `petprimer.online/editor/` → write → **Publish**. The site rebuilds itself about every 30 minutes. To update right away: GitHub → **Actions → Deploy site → Run workflow**.
-- **Moderate:** Editor → **Reported posts** → Keep, Mark member warned, or Remove.
-- **Adoption listings:** listings reported by three members hide themselves and show up in Editor → **Reported posts** with a link to the listing. Remove any that ask for money, deposits or shipping.
-- **Badges:** Editor → **Members and badges** → set Verified vet (after checking a license) or Experienced keeper.
-- **Waitlist emails:** Supabase → **Table Editor → waitlist** → export.
-- **Backups:** Supabase → **Database → Backups** (daily on paid plans). On the free plan, export important tables from the Table Editor now and then.
+- **New listings** from the List a Pet form arrive **hidden** in Admin → Pets. Check them, add photos, then switch on "Visible on website". Remove anything that asks for money, deposits or shipping.
+- **Offers to help** arrive in Admin → Offers to help, with the lister's private contact and an "Email the lister" button.
+- **Boosts:** when a payment arrives with a pet's name in the note, open Admin → Pets and click the ⚡ button (7 days) or Edit → Boost (7, 14 or 30 days). Boosted pets show first, on the home page, marked Urgent and Boosted, and drop back automatically when the boost ends.
+- **Adopted:** set the pet's status to Adopted. Add a Happy Tail if the adopter shares a photo.
+- **Questions** go to petprimer.care@gmail.com (set in Site Settings).
 
 ## Good to know
 
-- **Free-plan limits:** Supabase free gives 500 MB of database and 1 GB of photo storage; photos are shrunk to about 1600 px before upload, so that goes a long way. A free Supabase project pauses after a week with no activity — any visit to the community board counts as activity, and you can unpause from the dashboard.
-- **Sign-in emails:** Supabase’s built-in email sender only sends a few emails per hour. Before launch, add your own email sender in **Authentication → Emails → SMTP Settings** (for example Resend, Brevo or your domain’s email).
-- **Scheduled rebuilds:** GitHub pauses scheduled runs in a repo that has had no commits for 60 days. Pushing any change, or clicking Run workflow, starts them again.
-- **Payments:** memberships ($9–15/month, $79–129/year) show a “Notify me” waitlist for now. Members-only notes show their first paragraph plus a members box; full payment and gating come next.
+- Old addresses (`/adopt/`, `/adopt/list/`, `/community/`…) redirect to the matching new pages.
+- Supabase's free plan pauses after a week with no visits; the hourly rebuild keeps it awake.
+- GitHub pauses scheduled runs in a repo with no commits for 60 days. Push any change, or click Actions → Run workflow, to start them again.
 
-## Working on the code
+## Files
 
-```bash
-node scripts/build.mjs        # builds the site into _site/
-npm run preview               # builds, then serves it on http://localhost:8080
+```
+scripts/template.html   page template (title, meta, structured data)
+scripts/build-seo.mjs   builds every page, redirects, sitemap and robots.txt into _site/
+admin.html              staff admin
+js/config.js            Supabase connection
+js/data.js              data layer + default site settings + starter pets
+js/ui.jsx               shared components
+js/site.jsx             website pages
+js/admin.jsx            admin pages
+css/styles.css, js/theme.js   colors, fonts and glass styles
+supabase/008_merge_adoption.sql   database setup
 ```
 
-- `pages/` — page content; `partials/` — shared head, header, footer
-- `assets/` — styles, scripts, images
-- `scripts/build.mjs` — turns pages + published notes into the site, plus `sitemap.xml`, `robots.txt`, `search-index.json`, and Google structured data
-- `supabase/schema.sql` — database, security rules and storage
-- `content/seed.json` — starter content used when the database isn’t connected
+Preview locally: `node scripts/build-seo.mjs _site && python3 -m http.server 8080 --directory _site`
